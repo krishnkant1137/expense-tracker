@@ -26,7 +26,8 @@ public class BasicAuthFilter extends OncePerRequestFilter {
     private static final String AUTH_HEADER = "Authorization";
     private static final String BASIC_PREFIX = "Basic ";
     private static final String AUTH_USER_ATTR = "authenticatedUser";
-    private static final String AUTH_PATH = "/api/v1/auth";
+    private static final String AUTH_REGISTER = "/api/v1/auth/register";
+    private static final String AUTH_LOGIN = "/api/v1/auth/login";
 
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
@@ -55,15 +56,15 @@ public class BasicAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Skip authentication for auth endpoints
-        if (path.startsWith(AUTH_PATH)) {
+        if (path.equals(AUTH_REGISTER) || path.equals(AUTH_LOGIN)) {
             filterChain.doFilter(request, response);
             return;
         }
 
+
+
         String authHeader = request.getHeader(AUTH_HEADER);
 
-        // 1️⃣ Validate header
         if (authHeader == null || !authHeader.startsWith(BASIC_PREFIX)) {
             logger.warn("Missing or invalid Authorization header for path: {}", request.getRequestURI());
             sendUnauthorized(response, request, "Missing or invalid Authorization header");
@@ -71,12 +72,10 @@ public class BasicAuthFilter extends OncePerRequestFilter {
         }
 
         try {
-            // 2️⃣ Decode Base64
             String base64Credentials = authHeader.substring(BASIC_PREFIX.length());
             byte[] decodedBytes = Base64.getDecoder().decode(base64Credentials);
             String decoded = new String(decodedBytes, StandardCharsets.UTF_8);
 
-            // 3️⃣ Extract credentials safely
             String[] credentials = decoded.split(":", 2);
             if (credentials.length != 2) {
                 logger.warn("Invalid Basic auth format for path: {}", request.getRequestURI());
@@ -87,7 +86,6 @@ public class BasicAuthFilter extends OncePerRequestFilter {
             String username = credentials[0].trim();
             String password = credentials[1];
 
-            // 4️⃣ Fetch user
             Optional<User> optionalUser = userRepository.findByUsername(username);
 
             if (optionalUser.isEmpty()) {
@@ -98,24 +96,20 @@ public class BasicAuthFilter extends OncePerRequestFilter {
 
             User user = optionalUser.get();
 
-            // 5️⃣ Validate password
             if (!passwordEncoder.matches(password, user.getPassword())) {
                 logger.warn("Invalid password attempt for username: {}", username);
                 sendUnauthorized(response, request, "Invalid credentials");
                 return;
             }
 
-            // 6️⃣ Check user status
             if (user.getStatus() != Status.ACTIVE) {
                 logger.warn("Inactive user attempted login: {}", username);
                 sendForbidden(response, request, "User account is not active");
                 return;
             }
 
-            // 7️⃣ Attach user to request
             request.setAttribute(AUTH_USER_ATTR, user);
 
-            // 8️⃣ Continue chain
             filterChain.doFilter(request, response);
 
         } catch (IllegalArgumentException e) {
@@ -156,7 +150,6 @@ public class BasicAuthFilter extends OncePerRequestFilter {
                 "message", message,
                 "path", request.getRequestURI()
         );
-
         objectMapper.writeValue(response.getOutputStream(), errorResponse);
     }
 }

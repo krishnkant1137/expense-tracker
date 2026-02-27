@@ -1,10 +1,12 @@
 package com.krishnkant.expensetracker.service.impl;
 
+import com.krishnkant.expensetracker.constants.CommonString;
 import com.krishnkant.expensetracker.dto.request.CreateBudgetRequest;
 import com.krishnkant.expensetracker.dto.response.BudgetResponse;
 import com.krishnkant.expensetracker.dto.response.BudgetStatusResponse;
 import com.krishnkant.expensetracker.entity.Budget;
 import com.krishnkant.expensetracker.entity.User;
+import com.krishnkant.expensetracker.exception.BadRequestException;
 import com.krishnkant.expensetracker.exception.ResourceNotFoundException;
 import com.krishnkant.expensetracker.repository.BudgetRepository;
 import com.krishnkant.expensetracker.repository.ExpenseRepository;
@@ -13,9 +15,9 @@ import com.krishnkant.expensetracker.service.BudgetService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Year;
 
 @Service
 @RequiredArgsConstructor
@@ -31,8 +33,18 @@ public class BudgetServiceImpl implements BudgetService {
             Long userId,
             CreateBudgetRequest request) {
 
+        if (request.year() < Year.now().getValue()) {
+            throw new BadRequestException("Year cannot be in the past");
+        }
+
+        if (request.year().equals(Year.now().getValue())
+                && request.month() < LocalDate.now().getMonthValue()) {
+
+            throw new BadRequestException("Cannot create budget for past month");
+        }
+
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
         Budget budget = budgetRepository
                 .findByUserIdAndMonthAndYear(

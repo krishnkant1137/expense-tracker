@@ -31,11 +31,15 @@ public class ReportServiceImpl implements ReportService {
                         end
                 );
 
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();// internally create dynamic byte array in the memory
 
+
+//        Document = Blueprint
+//        PdfWriter = Translator
+//        out = Memory box
         try {
-            Document document = new Document();
-            PdfWriter.getInstance(document, out);
+            Document document = new Document(); //empty PDF document
+            PdfWriter.getInstance(document, out); //attach with memory
             document.open();
 
             document.add(new Paragraph("Expense Report"));

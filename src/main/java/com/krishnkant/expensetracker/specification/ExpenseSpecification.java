@@ -18,8 +18,8 @@ public class ExpenseSpecification {
     public static Specification<Expense> hasCategory(Category category) {
         return (root, query, cb) ->
                 category == null ? null :
-                        cb.equal(root.get("category"), category);
-    }
+                        cb.equal(root.get("category"), category); //root.get() -> //mtlb Expense table ka category column.
+    }                                                             //SELECT * FROM expenses WHERE category='FOOD'
 
     public static Specification<Expense> amountGreaterThan(BigDecimal min) {
         return (root, query, cb) ->

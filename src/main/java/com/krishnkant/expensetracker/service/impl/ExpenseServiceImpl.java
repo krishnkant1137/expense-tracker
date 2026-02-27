@@ -1,5 +1,6 @@
 package com.krishnkant.expensetracker.service.impl;
 
+import com.krishnkant.expensetracker.constants.CommonString;
 import com.krishnkant.expensetracker.dto.request.AddExpenseRequest;
 import com.krishnkant.expensetracker.dto.request.UpdateExpenseRequest;
 import com.krishnkant.expensetracker.dto.response.*;
@@ -29,6 +30,9 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final ExpenseRepository expenseRepository;
     private final UserRepository userRepository;
 
+
+
+
     public ExpenseServiceImpl(ExpenseRepository expenseRepository,
                               UserRepository userRepository) {
         this.expenseRepository = expenseRepository;
@@ -40,14 +44,14 @@ public class ExpenseServiceImpl implements ExpenseService {
     public ExpenseResponse addExpense(AddExpenseRequest request, String username) {
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
         if (request.expenseDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("Expense date cannot be in the future");
+            throw new BadRequestException(CommonString.EXPENSE_DATE_CANNOT_BE_IN_FUTURE);
         }
 
         if (request.expenseDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("Expense date cannot be in the future");
+            throw new BadRequestException(CommonString.EXPENSE_DATE_CANNOT_BE_IN_FUTURE);
         }
 
         Expense expense = ExpenseMapper.toEntity(request, user);
@@ -64,7 +68,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         Expense expense = expenseRepository
                 .findByIdAndUserUsernameAndStatus(id, username, Status.ACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.EXPENSE_NOT_fOUND));
 
         return ExpenseMapper.toResponse(expense);
     }
@@ -89,7 +93,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         Page<ExpenseResponse> page = expenseRepository
                 .findAll(spec, pageable)
-                .map(ExpenseMapper::toResponse);
+                .map(ExpenseMapper::toResponse); //.map(expense -> ExpenseMapper.toResponse(expense))
 
         return new PageResponse<>(
                 page.getContent(),
@@ -157,16 +161,16 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         Expense expense = expenseRepository
                 .findByPublicIdAndUserId(publicId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Expense not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.EXPENSE_NOT_fOUND));
 
         if (request.amount() != null &&
                 request.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BadRequestException("Amount must be greater than zero");
+            throw new BadRequestException(CommonString.AMOUNT_MUST_BE_GREATER_THAN_ZERO);
         }
 
         if (request.expenseDate() != null &&
                 request.expenseDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("Expense date cannot be in future");
+            throw new BadRequestException(CommonString.EXPENSE_DATE_CANNOT_BE_IN_FUTURE);
         }
 
         if (request.amount() != null) {
@@ -201,7 +205,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         Expense expense = expenseRepository
                 .findByPublicIdAndUserId(publicId, userId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Expense not found"));
+                        new ResourceNotFoundException(CommonString.EXPENSE_NOT_fOUND));
 
         expenseRepository.delete(expense);
     }

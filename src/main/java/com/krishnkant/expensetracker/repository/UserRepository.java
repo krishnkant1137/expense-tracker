@@ -19,4 +19,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByStatus(Status status);
 
+    Page<User> findByStatus(Status status, Pageable pageable);
+
+    Page<User> findByUsernameContainingIgnoreCase(String username, Pageable pageable);
+
+    Page<User> findByStatusAndUsernameContainingIgnoreCase(
+            Status status,
+            String username,
+            Pageable pageable
+    );
+
 }

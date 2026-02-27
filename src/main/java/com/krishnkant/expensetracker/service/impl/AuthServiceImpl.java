@@ -1,5 +1,6 @@
 package com.krishnkant.expensetracker.service.impl;
 
+import com.krishnkant.expensetracker.constants.CommonString;
 import com.krishnkant.expensetracker.dto.request.*;
 import com.krishnkant.expensetracker.dto.response.*;
 import com.krishnkant.expensetracker.entity.User;
@@ -19,6 +20,9 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
+
+
+
     @Override
     public UserResponse register(RegisterRequest request) {
 
@@ -30,12 +34,12 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Email already exists");
         }
 
+
         User user = User.builder()
                 .username(request.username())
                 .email(request.email())
                 .password(passwordEncoder.encode(request.password()))
                 .role(UserRole.USER)
-                .status(Status.ACTIVE)
                 .build();
 
         User saved = userRepository.save(user);
@@ -52,11 +56,11 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(LoginRequest request) {
 
         User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new UnauthorizedException("Invalid credentials"));
+                .orElseThrow(() -> new UnauthorizedException(CommonString.INVALID_CREDENTIALS));
 
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new UnauthorizedException("Invalid credentials");
+            throw new UnauthorizedException(CommonString.INVALID_CREDENTIALS);
         }
 
         if (user.getStatus() != Status.ACTIVE) {
@@ -70,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
     public UserResponse getCurrentUser(String username) {
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
         return new UserResponse(
                 user.getPublicId(),

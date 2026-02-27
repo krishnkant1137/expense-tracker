@@ -9,8 +9,11 @@ import java.util.List;
 
 public interface AdminService {
 
-    PageResponse<UserResponse> getAllUsers(Pageable pageable);
-
+    PageResponse<UserResponse> getAllUsers(
+            Status status,
+            String search,
+            Pageable pageable
+    );
     UserResponse getUserByPublicId(String publicId);
 
     PageResponse<ExpenseResponse> getUserExpenses(

@@ -1,5 +1,6 @@
 package com.krishnkant.expensetracker.service.impl;
 
+import com.krishnkant.expensetracker.constants.CommonString;
 import com.krishnkant.expensetracker.dto.response.*;
 import com.krishnkant.expensetracker.entity.*;
 import com.krishnkant.expensetracker.enums.Status;
@@ -26,23 +27,42 @@ public class AdminServiceImpl implements AdminService {
     private final ExpenseRepository expenseRepository;
 
     @Override
-    public PageResponse<UserResponse> getAllUsers(Pageable pageable) {
+    public PageResponse<UserResponse> getAllUsers(
+            Status status,
+            String search,
+            Pageable pageable) {
 
-        Page<UserResponse> page = userRepository
-                .findAll(pageable)
-                .map(user -> new UserResponse(
+        Page<User> page;
+
+        if (status != null && search != null && !search.isBlank()) {
+            page = userRepository.findByStatusAndUsernameContainingIgnoreCase(
+                    status, search, pageable);
+
+        } else if (status != null) {
+            page = userRepository.findByStatus(status, pageable);
+
+        } else if (search != null && !search.isBlank()) {
+            page = userRepository.findByUsernameContainingIgnoreCase(search, pageable);
+
+        } else {
+            page = userRepository.findAll(pageable);
+        }
+
+        Page<UserResponse> responsePage = page.map(user ->
+                new UserResponse(
                         user.getPublicId(),
                         user.getUsername(),
                         user.getEmail(),
                         user.getRole()
-                ));
+                )
+        );
 
         return new PageResponse<>(
-                page.getContent(),
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalElements(),
-                page.getTotalPages()
+                responsePage.getContent(),
+                responsePage.getNumber(),
+                responsePage.getSize(),
+                responsePage.getTotalElements(),
+                responsePage.getTotalPages()
         );
     }
 
@@ -51,7 +71,7 @@ public class AdminServiceImpl implements AdminService {
 
         User user = userRepository.findByPublicId(publicId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                        new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
         return new UserResponse(
                 user.getPublicId(),
@@ -68,7 +88,7 @@ public class AdminServiceImpl implements AdminService {
 
         User user = userRepository.findByPublicId(userPublicId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                        new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
         Page<ExpenseResponse> page = expenseRepository
                 .findAllByUserId(user.getId(), pageable)
@@ -123,19 +143,16 @@ public class AdminServiceImpl implements AdminService {
             User adminUser) {
 
         User targetUser = userRepository.findByPublicId(publicId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(CommonString.USER_NOT_fOUND));
 
-        // Admin cannot modify own status
         if (targetUser.getId().equals(adminUser.getId())) {
             throw new BadRequestException("Admin cannot modify own status");
         }
 
-        // Prevent admin-to-admin modification
         if (targetUser.getRole() == UserRole.ADMIN) {
             throw new BadRequestException("Cannot modify another admin");
         }
 
-        // Prevent setting DELETED here
         if (newStatus == Status.DELETED) {
             throw new BadRequestException("Use delete API to delete user");
         }
